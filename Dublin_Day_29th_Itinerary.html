@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shannon → Limerick → Dublin → Seville | Dec 29, 2026</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS & JS for Interactive Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Smooth custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Custom Leaflet Marker Pulse */
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            font-weight: 700;
+            font-size: 11px;
+            color: white;
+        }
+        .map-container {
+            z-index: 1;
+        }
+        /* Print optimization */
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-emerald-700 rounded-xl flex items-center justify-center text-xl shadow-inner">
+                    🇮🇪
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold leading-tight flex items-center gap-2">
+                        <span data-i18n="headerTitle">Dublin Day 29th</span>
+                        <span class="text-xs bg-amber-400 text-emerald-950 font-semibold px-2 py-0.5 rounded-full">2026-12-29</span>
+                    </h1>
+                    <p class="text-xs text-emerald-200" data-i18n="headerSubtitle">Shannon → Limerick → Dublin → Seville · 2 Adults · 2 Suitcases</p>
+                </div>
+            </div>
+
+            <!-- Bilingual Toggle & Quick Controls -->
+            <div class="flex items-center gap-2 no-print">
+                <div class="bg-emerald-800/80 p-1 rounded-xl flex items-center border border-emerald-700">
+                    <button id="lang-both" onclick="setLanguage('both')" class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white text-emerald-950 shadow-sm">
+                        EN / 日本語
+                    </button>
+                    <button id="lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-emerald-100 hover:text-white">
+                        EN
+                    </button>
+                    <button id="lang-ja" onclick="setLanguage('ja')" class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-emerald-100 hover:text-white">
+                        日本語
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+        <!-- Key Stats & Progress Strip -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium" data-i18n="statProgress">Progress / 進捗</p>
+                    <p class="text-lg font-bold text-slate-900"><span id="completed-count">0</span> / 22</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium" data-i18n="statNetCost">Est. Net Cost / 実質予算</p>
+                    <p class="text-lg font-bold text-slate-900" id="header-net-cost">€140–€170</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="ticket" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium" data-i18n="statVoucher">Voucher / バウチャー</p>
+                    <p class="text-lg font-bold text-emerald-700">-€56.00</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="plane-takeoff" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium" data-i18n="statFlight">Flight / フライト</p>
+                    <p class="text-lg font-bold text-slate-900">FR2703 · 16:05</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Navigation Tabs -->
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 no-print">
+            <button onclick="switchTab('timeline')" id="tab-timeline" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 text-white shadow-sm flex items-center gap-2 transition">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span data-i18n="tabTimeline">Itinerary & Checklists / 行程表</span>
+            </button>
+            <button onclick="switchTab('map')" id="tab-map" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition">
+                <i data-lucide="map" class="w-4 h-4"></i>
+                <span data-i18n="tabMap">Interactive Maps / マップ</span>
+            </button>
+            <button onclick="switchTab('costs')" id="tab-costs" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition">
+                <i data-lucide="euro" class="w-4 h-4"></i>
+                <span data-i18n="tabCosts">Cost Breakdown / 費用詳細</span>
+            </button>
+            <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                <span data-i18n="tabGuide">Analysis & Guide Tips / 分析・注意点</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: TIMELINE / ITINERARY -->
+        <section id="content-timeline" class="tab-content space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5"></i>
+                    <div class="text-sm text-emerald-950">
+                        <p class="font-semibold" data-i18n="timelineIntroTitle">Live Progress Tracker / リアルタイム進行管理</p>
+                        <p class="text-xs text-emerald-800 mt-0.5" data-i18n="timelineIntroDesc">Tap items to mark them complete or click "Map" to locate them instantly. / 各項目をタップして完了チェック、「マップ」ボタンで場所をすぐに確認できます。</p>
+                    </div>
+                </div>
+                <button onclick="resetProgress()" class="text-xs font-medium text-emerald-800 hover:text-emerald-950 underline shrink-0 self-start sm:self-center">
+                    Reset Checks / リセット
+                </button>
+            </div>
+
+            <!-- Timeline Filter Pills -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="filterTimeline('all')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white" data-filter="all">All / すべて (22)</button>
+                <button onclick="filterTimeline('transfer')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50" data-filter="transfer">Transit / 移動</button>
+                <button onclick="filterTimeline('city')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50" data-filter="city">Dublin City / 市内観光</button>
+                <button onclick="filterTimeline('airport')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50" data-filter="airport">Airport / 空港手続き</button>
+            </div>
+
+            <div id="timeline-list" class="space-y-3">
+                <!-- Populated via JS -->
+            </div>
+        </section>
+
+        <!-- TAB 2: INTERACTIVE MAPS -->
+        <section id="content-map" class="tab-content hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900" data-i18n="mapTitle">Interactive Route Maps / ルートマップ</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="focusMapView('dublin')" id="map-btn-dublin" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white">Dublin City Walk / 市内徒歩ルート</button>
+                        <button onclick="focusMapView('airport')" id="map-btn-airport" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Dublin Airport T1 / 空港T1</button>
+                        <button onclick="focusMapView('ireland')" id="map-btn-ireland" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Full Route / 全体ルート</button>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500" data-i18n="mapSubtitle">Click any numbered pin for bilingual directions and stop details. / 番号ピンをタップすると日本語・英語の案内が表示されます。</p>
+                <!-- Leaflet Map Element -->
+                <div id="map" class="map-container w-full h-[460px] rounded-xl border border-slate-200"></div>
+            </div>
+
+            <!-- Walking Route Quick Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-emerald-700 uppercase">Step 1 · 10:10–10:45</p>
+                    <p class="font-semibold text-sm mt-1">Aston Quay → Temple Bar → Dublin Castle → St Patrick's</p>
+                    <p class="text-xs text-slate-500 mt-1">Approx. 1.6 km · 20 min flat walk / 約1.6km・徒歩20分</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-emerald-700 uppercase">Step 2 · 11:25–12:15</p>
+                    <p class="font-semibold text-sm mt-1">St Patrick's → St Stephen's Green → Grafton St</p>
+                    <p class="text-xs text-slate-500 mt-1">Approx. 1.3 km · 16 min walk / 約1.3km・徒歩16分</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-emerald-700 uppercase">Step 3 · 12:45–13:15</p>
+                    <p class="font-semibold text-sm mt-1">Grafton St → Trinity College → Aston Quay / Eden Quay Bus</p>
+                    <p class="text-xs text-slate-500 mt-1">Approx. 0.7 km · 10 min walk / 約0.7km・徒歩10分</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: COST BREAKDOWN -->
+        <section id="content-costs" class="tab-content hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900" data-i18n="costTitle">Estimated Costs (2 Adults) / 費用見積もり（大人2名）</h2>
+                        <p class="text-xs text-slate-500 mt-0.5" data-i18n="costSubtitle">Includes €56 FlightLink voucher deduction. Excludes pre-booked Ryanair base airfare. / FlightLink €56バウチャー適用済み。</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 block">Estimated Net Total / 実質合計目安</span>
+                        <span class="text-2xl font-bold text-emerald-700" id="cost-total-display">€158.00</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="p-4 font-semibold">Item / 項目</th>
+                                <th class="p-4 font-semibold">Details / 詳細</th>
+                                <th class="p-4 font-semibold text-right">Est. Cost (EUR)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cost-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Interactive Luggage / Voucher Calculator Note -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                <i data-lucide="lightbulb" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                <div class="text-xs sm:text-sm text-amber-950 space-y-1">
+                    <p class="font-bold">Important Ryanair Fee Tip / ライアンエアー追加料金の注意</p>
+                    <p>Paying for checked baggage at the airport desk (14:00–14:30) costs significantly more (€35.99–€60+ per bag) than adding it online in the Ryanair app beforehand. <strong>Check in online and add bags before Dec 29 if possible!</strong></p>
+                    <p class="text-amber-800">当日空港カウンターでの受託手荷物追加・支払い（14:00〜14:30）は割高になります。可能な限り事前にRyanair公式アプリからオンライン購入・チェックインを済ませることを強くおすすめします。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: ANALYSIS & GUIDE TIPS -->
+        <section id="content-guide" class="tab-content hidden space-y-4">
+            <!-- Expert Plan Analysis -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600"></i>
+                        <h3>What Works Great / このプランの良い点</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+                        <li><strong>Smart Luggage Strategy / 荷物預け戦略:</strong> Storing both suitcases at Smarte Carte (T1 Arrivals) frees you to walk Dublin effortlessly with zero taxis. / 空港T1でスーツケースを預けることで、タクシーなしで身軽に市内観光ができます。</li>
+                        <li><strong>Compact City Loop / 効率的な徒歩ルート:</strong> Aston Quay → Temple Bar → St Patrick's → Grafton St → Trinity College is a classic, flat walking loop. / ダブリン中心部の見どころを網羅したフラットな周回ルートです。</li>
+                        <li><strong>Good Flight Buffer / 余裕のある空港到着:</strong> Returning at 13:43 for a 16:05 flight gives 2h 22m before departure. / 16:05発に対して13:43空港着なので、2時間22分の余裕があります。</li>
+                    </ul>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm space-y-3">
+                    <div class="flex items-center gap-2 text-rose-800 font-bold">
+                        <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600"></i>
+                        <h3>Watchouts & Risks / 注意点・リスク分析</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+                        <li><strong>Smarte Carte T1 Location & Hours:</strong> Smarte Carte (T1 Arrivals/Coach park side) takes 15–20 mins if there is a queue. Keep passports, boarding passes, and valuables <em>out</em> of stored suitcases. / パスポート・貴重品は絶対に預けないでください。</li>
+                        <li><strong>Dublin Express Return Stop (784):</strong> Confirm the exact city stop for Dublin Express 784 heading <em>to</em> the airport (typically Custom House Quay / Aston Quay / O'Connell St). Arrive 10 mins early at 13:05. / 帰りのバス停位置を事前に確認し、10分前には停留所へ。</li>
+                        <li><strong>Late December Daylight / 日没時間:</strong> In late December, sunrise is ~08:38 and sunset is ~16:15. Your 10:10–13:00 walk hits peak daylight! Dress in warm, waterproof layers. / 12月末のダブリンは16:15頃に日没するため、観光時間帯はちょうど明るいベストタイミングです。防寒・防水対策を忘れずに。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bilingual Survival Phrases for Tourists & Guides -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="message-square" class="w-5 h-5 text-blue-600"></i>
+                    Quick Bilingual Phrases / 便利な日英フレーズ集
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p class="font-semibold text-slate-900">"Where is the Smarte Carte left luggage?"</p>
+                        <p class="text-slate-600 mt-1">荷物預かり所（Smarte Carte）はどこですか？</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p class="font-semibold text-slate-900">"Does this bus go to Dublin Airport T1?"</p>
+                        <p class="text-slate-600 mt-1">このバスはダブリン空港第1ターミナル（T1）に行きますか？</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <p class="font-semibold text-slate-900">"Can we have a quick takeaway lunch / coffee?"</p>
+                        <p class="text-slate-600 mt-1">軽食とコーヒーをテイクアウトできますか？</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            Dublin Day 29th Interactive Travel Companion · Tuesday, 29 December 2026 · Built for Seamless Irish-Japanese Coordination
+        </div>
+    </footer>
+
+    <!-- Application Data & Logic -->
+    <script>
+        // Itinerary Dataset with Bilingual Titles, Details, Coordinates, Costs, and Categories
+        const itineraryData = [
+            { id: 1, time: "05:00", category: "transfer", titleEn: "Wake up and breakfast", titleJa: "起床・朝食", transport: "", costEn: "Free", costJa: "無料", tipEn: "Double-check passports, Ryanair boarding passes, and keep valuables in daypacks.", tipJa: "パスポート・航空券・貴重品が手荷物に入っているか最終確認。", lat: 52.7126, lng: -8.8758, mapGroup: "ireland" },
+            { id: 2, time: "05:40", category: "transfer", titleEn: "Leave Ballycasey Manor", titleJa: "バリーケイシー・マナー出発", transport: "Family lift / ご家族の送迎", costEn: "Free", costJa: "無料", tipEn: "Drive to Arthur's Quay, Limerick (~25 min).", tipJa: "リムリックのアーサーズ・キーまで車で約25分。", lat: 52.7126, lng: -8.8758, mapGroup: "ireland" },
+            { id: 3, time: "06:05", category: "transfer", titleEn: "Arrive Arthur’s Quay, Limerick", titleJa: "アーサーズ・キー（リムリック）到着", transport: "Coach Stop", costEn: "Included", costJa: "移動に含む", tipEn: "25 min buffer before coach. Look for the FlightLink 723 coach stop.", tipJa: "バス出発25分前到着。FlightLink 723乗り場を確認。", lat: 52.6656, lng: -8.6277, mapGroup: "ireland" },
+            { id: 4, time: "06:30", category: "transfer", titleEn: "Depart Limerick → Dublin Airport T1", titleJa: "リムリック出発 → ダブリン空港T1", transport: "FlightLink 723", costEn: "€0 (covered by €56 voucher)", costJa: "€0（€56バウチャー利用）", tipEn: "Direct coach takes ~2h 30m. Enjoy a nap!", tipJa: "直行バスで約2時間30分。車内で休憩。", lat: 52.6656, lng: -8.6277, mapGroup: "ireland" },
+            { id: 5, time: "09:00", category: "airport", titleEn: "Arrive Dublin Airport T1", titleJa: "ダブリン空港 第1ターミナル到着", transport: "Coach Park", costEn: "—", costJa: "—", tipEn: "Follow signs to Terminal 1 Arrivals / Left Luggage.", tipJa: "T1到着ロビー（荷物預かり所）の案内表示に従う。", lat: 53.4273, lng: -6.2435, mapGroup: "airport" },
+            { id: 6, time: "09:00–09:20", category: "airport", titleEn: "Store 2 suitcases", titleJa: "スーツケース2個を預ける", transport: "Smarte Carte (T1)", costEn: "~€24–€30 (2 bags)", costJa: "約€24〜€30（2個分）", tipEn: "Take passports, chargers & rain jackets out before locking bags.", tipJa: "預ける前にパスポート・充電器・防寒具を取り出す。", lat: 53.4268, lng: -6.2442, mapGroup: "airport" },
+            { id: 7, time: "09:20–09:35", category: "transfer", titleEn: "Depart for Dublin city", titleJa: "ダブリン市内へ出発", transport: "Dublin Express 782", costEn: "€16–€20 (2 adults)", costJa: "€16〜€20（大人2名）", tipEn: "Buy return tickets (782 + 784) online to save ~€2–€4.", tipJa: "往復チケットをオンライン購入するとお得。", lat: 53.4264, lng: -6.2468, mapGroup: "airport" },
+            { id: 8, time: "09:54–10:08", category: "city", titleEn: "Arrive Aston Quay", titleJa: "アストン・キー到着", transport: "Dublin Express 782", costEn: "—", costJa: "—", tipEn: "Central Dublin stop right on the River Liffey, beside O'Connell Bridge.", tipJa: "リフィー川沿い、オコンネル橋のすぐ横に到着。", lat: 53.3463, lng: -6.2602, mapGroup: "dublin" },
+            { id: 9, time: "10:10–10:30", category: "city", titleEn: "Temple Bar & Dublin Castle exterior", titleJa: "テンプルバー＆ダブリン城（外観）", transport: "Walking / 徒歩", costEn: "Free", costJa: "無料", tipEn: "Cobblestone streets and iconic red pub facade; great morning photo stop.", tipJa: "石畳の街並みと赤いパブの外観は写真スポットに最適。", lat: 53.3454, lng: -6.2642, mapGroup: "dublin" },
+            { id: 10, time: "10:30–10:45", category: "city", titleEn: "Walk to St Patrick’s Cathedral", titleJa: "聖パトリック大聖堂へ徒歩移動", transport: "Walking / 徒歩", costEn: "Free", costJa: "無料", tipEn: "Short downhill/flat walk (~12 mins) past Christ Church Cathedral.", tipJa: "クライストチャーチ大聖堂を通り抜けて約12分。", lat: 53.3435, lng: -6.2711, mapGroup: "dublin" },
+            { id: 11, time: "10:45–11:25", category: "city", titleEn: "Visit St Patrick’s Cathedral", titleJa: "聖パトリック大聖堂 見学", transport: "Interior Visit", costEn: "~€22–€24 (2 adults)", costJa: "約€22〜€24（大人2名）", tipEn: "Ireland's largest church; check if Swift's tomb and choir stalls are open.", tipJa: "アイルランド最大の教会。美しいステンドグラスを見学。", lat: 53.3395, lng: -6.2715, mapGroup: "dublin" },
+            { id: 12, time: "11:25–11:45", category: "city", titleEn: "Walk to St Stephen’s Green", titleJa: "セント・スティーブンス・グリーンへ徒歩移動", transport: "Walking / 徒歩", costEn: "Free", costJa: "無料", tipEn: "Head east along Kevin St to the Victorian park.", tipJa: "ケビン通りを東へ進み、歴史ある公園へ。", lat: 53.3382, lng: -6.2591, mapGroup: "dublin" },
+            { id: 13, time: "11:45–12:15", category: "city", titleEn: "Grafton Street", titleJa: "グラフトン・ストリート散策", transport: "Walking / 徒歩", costEn: "Free (shopping extra)", costJa: "無料（買物別）", tipEn: "Premier pedestrian shopping street with festive December lights and buskers.", tipJa: "年末のイルミネーションや路上ライブが楽しめる目抜き通り。", lat: 53.3418, lng: -6.2602, mapGroup: "dublin" },
+            { id: 14, time: "12:15–12:45", category: "city", titleEn: "Coffee and light lunch", titleJa: "コーヒー＆軽食ランチ", transport: "Café Stop", costEn: "~€25–€35 (2 adults)", costJa: "約€25〜€35（2名分）", tipEn: "Quick cafés around Grafton St / Duke St (e.g., Bewley's, Butler's, or KC Peaches).", tipJa: "グラフトン通り周辺のカフェで手軽にランチ（Bewley's等）。", lat: 53.3422, lng: -6.2597, mapGroup: "dublin" },
+            { id: 15, time: "12:45–13:00", category: "city", titleEn: "Trinity College exterior & coach stop", titleJa: "トリニティ・カレッジ外観＆バス停移動", transport: "Walking / 徒歩", costEn: "Free", costJa: "無料", tipEn: "Walk through Front Square if open, then head 4 mins to Aston Quay stop.", tipJa: "歴史的なキャンパス外観を見てからバス停へ移動。", lat: 53.3438, lng: -6.2546, mapGroup: "dublin" },
+            { id: 16, time: "13:15", category: "transfer", titleEn: "Depart Dublin city → Airport T1", titleJa: "ダブリン市内出発 → 空港T1", transport: "Dublin Express 784", costEn: "Included in return", costJa: "往復券に含む", tipEn: "Be at the stop by 13:05. Confirm bus displays '784 Dublin Airport'.", tipJa: "13:05までに停留所へ。行先表示「784 Airport」を確認。", lat: 53.3463, lng: -6.2602, mapGroup: "dublin" },
+            { id: 17, time: "13:43", category: "airport", titleEn: "Arrive Dublin Airport T1", titleJa: "ダブリン空港 第1ターミナル到着", transport: "Coach Park", costEn: "—", costJa: "—", tipEn: "2h 22m remaining until FR2703 departure.", tipJa: "出発（16:05）まで残り2時間22分。", lat: 53.4273, lng: -6.2435, mapGroup: "airport" },
+            { id: 18, time: "13:45–14:00", category: "airport", titleEn: "Retrieve luggage", titleJa: "スーツケースを受け取る", transport: "Smarte Carte (T1)", costEn: "Paid at drop-off", costJa: "預け時に支払い済み", tipEn: "Have your Smarte Carte receipt ready.", tipJa: "預かり証（レシート）をすぐ出せるように準備。", lat: 53.4268, lng: -6.2442, mapGroup: "airport" },
+            { id: 19, time: "14:00–14:30", category: "airport", titleEn: "Ryanair baggage drop & payments", titleJa: "Ryanair 手荷物預け・支払い", transport: "T1 Departures", costEn: "€0–€80+ (if unpaid online)", costJa: "€0〜€80+（事前決済推奨）", tipEn: "Check liquid rules (<100ml) and power bank rules (carry-on only).", tipJa: "液体物100ml以下、モバイルバッテリーは必ず機内持ち込み。", lat: 53.4278, lng: -6.2432, mapGroup: "airport" },
+            { id: 20, time: "14:30–15:00", category: "airport", titleEn: "Airport security", titleJa: "保安検査場（セキュリティ）", transport: "T1 Security", costEn: "Free", costJa: "無料", tipEn: "Busy holiday week; keep laptops/liquids accessible.", tipJa: "年末の繁忙期のためスムーズに準備して通過。", lat: 53.4281, lng: -6.2436, mapGroup: "airport" },
+            { id: 21, time: "15:10", category: "airport", titleEn: "Arrive at departure gate", titleJa: "搭乗ゲート到着", transport: "T1 Boarding Gate", costEn: "—", costJa: "—", tipEn: "FR2703 usually departs from the 100s gates (allow 10–15 min walk).", tipJa: "100番台ゲートの場合、徒歩10〜15分かかります。", lat: 53.4292, lng: -6.2412, mapGroup: "airport" },
+            { id: 22, time: "16:05", category: "airport", titleEn: "Depart Dublin → Arrive Seville 19:55", titleJa: "ダブリン出発 → セビリア19:55着（現地時間）", transport: "Ryanair FR2703", costEn: "Pre-booked", costJa: "予約済み", tipEn: "Clocks are +1 hour in Spain (CET). Flight time ~2h 50m.", tipJa: "スペインとの時差は+1時間。飛行時間は約2時間50分。", lat: 53.4292, lng: -6.2412, mapGroup: "airport" }
+        ];
+
+        const costData = [
+            { itemEn: "FlightLink 723 (Limerick → DUB T1)", itemJa: "FlightLink 723（リムリック→空港）", detail: "2 Adults (~€52–€56)", cost: "€54.00", note: "Gross fare" },
+            { itemEn: "FlightLink Voucher Applied", itemJa: "FlightLink バウチャー適用", detail: "Existing voucher", cost: "-€56.00", isCredit: true },
+            { itemEn: "Smarte Carte Luggage Storage", itemJa: "Smarte Carte 荷物預かり", detail: "2 suitcases (4–5 hrs)", cost: "€26.00" },
+            { itemEn: "Dublin Express Return (782 & 784)", itemJa: "Dublin Express 往復バス", detail: "2 Adults online return", cost: "€36.00" },
+            { itemEn: "St Patrick’s Cathedral Entry", itemJa: "聖パトリック大聖堂 入場料", detail: "2 Adults (~€11–€12 each)", cost: "€23.00" },
+            { itemEn: "Coffee & Light Lunch", itemJa: "コーヒー＆軽食ランチ", detail: "Grafton Street area (2 Adults)", cost: "€30.00" },
+            { itemEn: "Ryanair Baggage Drop (Est.)", itemJa: "Ryanair 受託手荷物（未決済の場合目安）", detail: "Varies by weight/pre-booking", cost: "€45.00" }
+        ];
+
+        let currentLang = 'both';
+        let currentFilter = 'all';
+        let completedIds = JSON.parse(localStorage.getItem('dublin29_done') || '[]');
+        let map = null;
+        let mapLayers = [];
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderTimeline();
+            renderCosts();
+            updateProgressUI();
+        });
+
+        // Language Switcher
+        function setLanguage(lang) {
+            currentLang = lang;
+            ['both', 'en', 'ja'].forEach(l => {
+                const btn = document.getElementById(`lang-${l}`);
+                if (l === lang) {
+                    btn.className = "px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white text-emerald-950 shadow-sm";
+                } else {
+                    btn.className = "px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-emerald-100 hover:text-white";
+                }
+            });
+            renderTimeline();
+            renderCosts();
+            if (map) {
+                populateMapMarkers();
+            }
+        }
+
+        // Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition";
+            });
+            document.getElementById(`tab-${tabId}`).className = "tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 text-white shadow-sm flex items-center gap-2 transition";
+
+            if (tabId === 'map') {
+                setTimeout(() => initMap(), 50);
+            }
+        }
+
+        // Filter Timeline
+        function filterTimeline(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                if (btn.dataset.filter === cat) {
+                    btn.className = "filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white";
+                } else {
+                    btn.className = "filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50";
+                }
+            });
+            renderTimeline();
+        }
+
+        // Toggle Completed
+        function toggleComplete(id) {
+            if (completedIds.includes(id)) {
+                completedIds = completedIds.filter(i => i !== id);
+            } else {
+                completedIds.push(id);
+            }
+            localStorage.setItem('dublin29_done', JSON.stringify(completedIds));
+            updateProgressUI();
+            renderTimeline();
+        }
+
+        function resetProgress() {
+            completedIds = [];
+            localStorage.setItem('dublin29_done', JSON.stringify(completedIds));
+            updateProgressUI();
+            renderTimeline();
+        }
+
+        function updateProgressUI() {
+            document.getElementById('completed-count').textContent = completedIds.length;
+        }
+
+        // Render Timeline Cards
+        function renderTimeline() {
+            const container = document.getElementById('timeline-list');
+            const filtered = currentFilter === 'all' ? itineraryData : itineraryData.filter(d => d.category === currentFilter);
+
+            container.innerHTML = filtered.map(item => {
+                const isDone = completedIds.includes(item.id);
+                const badgeColor = item.category === 'city' ? 'bg-emerald-100 text-emerald-800' : item.category === 'airport' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800';
+                const titleHTML = currentLang === 'en'
+                    ? `<span class="font-bold text-slate-900">${item.titleEn}</span>`
+                    : currentLang === 'ja'
+                    ? `<span class="font-bold text-slate-900">${item.titleJa}</span>`
+                    : `<span class="font-bold text-slate-900">${item.titleEn}</span> <span class="text-slate-600 font-normal block sm:inline sm:ml-2">${item.titleJa}</span>`;
+
+                const tipHTML = currentLang === 'en'
+                    ? item.tipEn
+                    : currentLang === 'ja'
+                    ? item.tipJa
+                    : `${item.tipEn} / ${item.tipJa}`;
+
+                return `
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} p-4 shadow-sm transition hover:shadow-md flex items-start gap-3 sm:gap-4">
+                        <button onclick="toggleComplete(${item.id})" class="mt-1 shrink-0 w-6 h-6 rounded-full border-2 ${isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'} flex items-center justify-center transition">
+                            ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-900 text-white">${item.time}</span>
+                                ${item.transport ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md ${badgeColor}">${item.transport}</span>` : ''}
+                                <span class="text-xs text-slate-500 ml-auto font-medium">${currentLang === 'ja' ? item.costJa : item.costEn}</span>
+                            </div>
+                            <div class="text-sm sm:text-base ${isDone ? 'line-through opacity-70' : ''}">
+                                ${titleHTML}
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${tipHTML}</p>
+                        </div>
+                        <button onclick="openItemOnMap(${item.id})" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-600 text-xs font-semibold transition flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>
+                            <span class="hidden sm:inline">Map</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Cost Breakdown
+        function renderCosts() {
+            const tbody = document.getElementById('cost-table-body');
+            tbody.innerHTML = costData.map(row => `
+                <tr class="${row.isCredit ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'hover:bg-slate-50'}">
+                    <td class="p-4">
+                        <div class="font-medium text-slate-900">${row.itemEn}</div>
+                        <div class="text-xs text-slate-500">${row.itemJa}</div>
+                    </td>
+                    <td class="p-4 text-xs text-slate-600">${row.detail}</td>
+                    <td class="p-4 text-right font-bold ${row.isCredit ? 'text-emerald-700' : 'text-slate-900'}">${row.cost}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Leaflet Map Setup
+        function initMap() {
+            if (!map) {
+                map = L.map('map').setView([53.3435, -6.2625], 15);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    maxZoom: 19
+                }).addTo(map);
+                populateMapMarkers();
+            } else {
+                map.invalidateSize();
+            }
+        }
+
+        function populateMapMarkers() {
+            mapLayers.forEach(l => map.removeLayer(l));
+            mapLayers = [];
+
+            const dublinCoords = [];
+            itineraryData.forEach(item => {
+                const bgColor = item.category === 'city' ? '#047857' : item.category === 'airport' ? '#be123c' : '#1d4ed8';
+                const icon = L.divIcon({
+                    className: 'custom-pin',
+                    html: `<div style="background:${bgColor};width:26px;height:26px;" class="custom-pin">${item.id}</div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13]
+                });
+
+                const popupText = `
+                    <div style="font-family:Inter,sans-serif;min-width:180px;">
+                        <strong style="font-size:12px;color:#0f172a;">#${item.id} · ${item.time}</strong><br/>
+                        <div style="font-weight:700;font-size:13px;margin:2px 0;">${item.titleEn}</div>
+                        <div style="font-size:12px;color:#475569;margin-bottom:4px;">${item.titleJa}</div>
+                        <div style="font-size:11px;color:#64748b;">${item.tipEn}</div>
+                    </div>
+                `;
+                const marker = L.marker([item.lat, item.lng], { icon }).addTo(map).bindPopup(popupText);
+                mapLayers.push(marker);
+
+                if (item.mapGroup === 'dublin') {
+                    dublinCoords.push([item.lat, item.lng]);
+                }
+            });
+
+            // Draw dashed walking line for Dublin city loop
+            if (dublinCoords.length > 1) {
+                const routeLine = L.polyline(dublinCoords, { color: '#059669', weight: 3, dashArray: '6, 8', opacity: 0.85 }).addTo(map);
+                mapLayers.push(routeLine);
+            }
+        }
+
+        function focusMapView(view) {
+            if (!map) initMap();
+            ['dublin', 'airport', 'ireland'].forEach(v => {
+                const btn = document.getElementById(`map-btn-${v}`);
+                btn.className = v === view
+                    ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+            });
+
+            if (view === 'dublin') map.setView([53.3428, -6.2625], 15);
+            if (view === 'airport') map.setView([53.4275, -6.2435], 16);
+            if (view === 'ireland') map.setView([53.05, -7.5], 8);
+        }
+
+        function openItemOnMap(id) {
+            const item = itineraryData.find(d => d.id === id);
+            if (!item) return;
+            switchTab('map');
+            setTimeout(() => {
+                initMap();
+                map.setView([item.lat, item.lng], 16);
+                const layer = mapLayers[id - 1];
+                if (layer && layer.openPopup) layer.openPopup();
+            }, 120);
+        }
+    </script>
+</body>
+</html>
